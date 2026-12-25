@@ -1,0 +1,13 @@
+{
+  "name": "esc-has-escaped",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild site/src/main.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=site/app.js",
+    "test": "node --test tests/page.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

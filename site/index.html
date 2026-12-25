@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esc has escaped – Saransh Baid</title>
+<meta name="description" content="Saransh Baid's desk. The Esc key got loose. Chase it, pick it up, press the keys.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 5h18l4 23H3z' fill='%23ffc01c' stroke='%23ffc01c' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='11.5' cy='18' r='2.6' fill='%2314161c'/%3E%3Ccircle cx='20.5' cy='18' r='2.6' fill='%2314161c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header>
+  <h1>Saransh Baid</h1>
+  <p id="hint" aria-live="polite">Esc got loose. Move your mouse and it'll follow.</p>
+</header>
+
+<div class="switches">
+  <button id="lamp" aria-pressed="false">Lamp</button>
+  <button id="sound" aria-pressed="true">Sound</button>
+</div>
+
+<nav aria-label="Projects">
+  <button data-key="trustgate"><kbd>1</kbd>TrustGate</button>
+  <button data-key="cardkholo"><kbd>2</kbd>Card Kholo</button>
+  <button data-key="format"><kbd>3</kbd>Format Contract</button>
+  <button data-key="alpha"><kbd>4</kbd>Alpha Lab</button>
+  <button data-key="llm"><kbd>5</kbd>LLM Benchmark</button>
+  <button data-key="devdex"><kbd>6</kbd>DevDex</button>
+</nav>
+
+<aside id="panel" hidden aria-labelledby="panel-title">
+  <button id="close">Close <kbd>Esc</kbd></button>
+  <h2 id="panel-title" tabindex="-1"></h2>
+  <div id="panel-body"></div>
+</aside>
+
+<div id="dark" aria-hidden="true"></div>
+<p id="loading">Setting the desk…</p>
+<noscript><p class="plain">This page is a live 3D desk and needs JavaScript. The projects are all at <a href="https://github.com/Saraid10">github.com/Saraid10</a>.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

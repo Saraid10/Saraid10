@@ -1,0 +1,80 @@
+@font-face { font-family: "Baloo 2"; src: url(assets/baloo2-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Baloo 2"; src: url(assets/baloo2-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Anek Latin"; src: url(assets/anek.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --ink: #123c42; --cap: #eef7f2; --cap-edge: #a9c4bb; --panel: #f4faf7;
+  --pop: #c9382b; --yolk: #ffc01c; --teal: #1f6d73; --ground: #b88a5d;
+}
+:root[data-light="night"] {
+  --ink: #e4f3ec; --cap: #24474c; --cap-edge: #0f2529; --panel: #17343a;
+  --pop: #ff8f80; --teal: #7fd6cf; --ground: #2b1a12;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); }
+body { font: 500 17px/1.45 "Anek Latin", system-ui, sans-serif; color: var(--ink); }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas.holding { cursor: grabbing; }
+
+/* Every control is a little keycap: a top face sitting on a darker skirt. */
+button {
+  font: 600 16px/1 "Baloo 2", system-ui, sans-serif; color: var(--ink);
+  background: var(--cap); border: 0; border-radius: 9px; padding: 12px 14px 10px;
+  min-height: 44px; cursor: pointer; box-shadow: 0 5px 0 var(--cap-edge), 0 9px 12px rgb(20 10 0 / .28);
+  transition: transform .06s, box-shadow .06s;
+}
+button:active, button[aria-current="true"] { transform: translateY(4px); box-shadow: 0 1px 0 var(--cap-edge), 0 2px 4px rgb(20 10 0 / .3); }
+button[aria-current="true"] { background: var(--yolk); color: #4a2600; }
+:focus-visible { outline: 3px solid var(--yolk); outline-offset: 3px; }
+kbd { font: inherit; opacity: .62; margin-right: 7px; }
+
+header { position: fixed; left: clamp(16px, 3vw, 40px); top: clamp(12px, 2.6vw, 30px); max-width: 26rem; pointer-events: none; }
+h1 { margin: 0; font: 800 clamp(1.9rem, 4vw, 3.1rem)/1 "Baloo 2", system-ui, sans-serif; letter-spacing: -.015em; }
+header p { margin: .35rem 0 0; font-size: 1.12rem; }
+:root[data-light="day"] header { color: #2b1405; }
+
+.switches { position: fixed; right: clamp(16px, 3vw, 40px); top: clamp(16px, 2.6vw, 32px); display: flex; gap: 10px; }
+.switches button[aria-pressed="true"]::after, .switches button[aria-pressed="false"]::after {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 8px; background: var(--cap-edge);
+}
+.switches button[aria-pressed="true"]::after { background: var(--yolk); box-shadow: 0 0 8px var(--yolk); }
+
+nav { position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 9px; padding: 0 12px; pointer-events: none; }
+nav button { pointer-events: auto; }
+
+#panel {
+  position: fixed; right: clamp(12px, 3vw, 40px); top: 50%; translate: 0 -50%; width: min(25rem, calc(100vw - 24px));
+  max-height: calc(100vh - 190px); overflow: auto; background: var(--panel); border-radius: 18px 18px 22px 22px;
+  padding: 22px 24px 24px; box-shadow: 0 10px 0 var(--cap-edge), 0 30px 50px rgb(20 10 0 / .35);
+}
+#panel[hidden] { display: none; }
+#close { float: right; margin: -4px -6px 10px 12px; font-size: 14px; }
+#close kbd { margin: 0 0 0 5px; }
+h2 { margin: 0 0 .4rem; font: 800 1.75rem/1.1 "Baloo 2", system-ui, sans-serif; }
+h2:focus-visible { outline: none; }
+#panel p { margin: 0 0 .85rem; }
+#panel a { color: var(--teal); font-weight: 700; text-underline-offset: 3px; }
+#panel .links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 1.1rem 0 0; }
+.play { clear: both; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 12px 9px; }
+.result { min-height: 3.1em; font-size: 1.08rem; }
+.result strong { font: 800 1.2rem/1.2 "Baloo 2", system-ui, sans-serif; }
+.bad { color: var(--pop); }
+.file { font: 600 1.05rem/1.3 "Baloo 2", sans-serif; overflow-wrap: anywhere; }
+label { display: block; font-weight: 700; margin-bottom: 6px; }
+input { font: 600 17px "Baloo 2", sans-serif; width: 100%; padding: 10px 12px; border-radius: 9px; border: 2px solid var(--cap-edge); background: #fff; color: #123c42; }
+
+#dark { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+#loading { position: fixed; inset: 0; margin: auto; width: max-content; height: 1.5em; font: 600 1.3rem "Baloo 2", sans-serif; color: #fff4e4; }
+.ready #loading { display: none; }
+.scaring nav, .scaring header, .scaring .switches, .scaring #panel { opacity: 0; transition: opacity .4s; pointer-events: none; }
+.plain { position: fixed; inset: 0; margin: auto; padding: 2rem; max-width: 34rem; height: max-content; background: var(--panel); }
+
+@media (max-width: 720px) {
+  nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; pointer-events: auto; padding: 4px 16px 12px; bottom: 8px; scrollbar-width: none; }
+  nav button { flex: none; }
+  .switches { flex-direction: column; }
+  header { max-width: 62vw; }
+  header p { font-size: 1rem; }
+  #panel { top: auto; bottom: 86px; right: 12px; translate: none; max-height: 47vh; padding: 16px 18px 18px; }
+  h2 { font-size: 1.45rem; }
+}
