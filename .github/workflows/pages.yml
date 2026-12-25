@@ -13,8 +13,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    # Pages needs a public repository on the free plan.
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
