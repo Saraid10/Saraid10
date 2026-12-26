@@ -28,7 +28,7 @@ heroes = {theme: subprocess.Popen([sys.executable, here / "assemble.py", src / t
 scare = sorted((src / "scare").glob("s*.png"))
 loop(scare, art / "del.webp", [83] * (len(scare) - 1) + [1600], 76)
 Image.open(scare[20]).convert("RGB").save(art / "del-still.webp", quality=88)
-for key in ("trustgate", "cardkholo", "format", "alpha", "llm", "devdex"):
+for key in ("trustgate", "cardkholo", "rooms", "alpha", "llm", "lucky"):
     loop(sorted((src / "keys").glob(f"{key}*.png")), art / f"key-{key}.webp", 83, 78)
 
 for theme, job in heroes.items():

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const KEEP = new Set(['glass', 'foil']);
+const KEEP = new Set(['glass']);
 const PLASTIC = new Set(['alpha', 'accent', 'base', 'slate', 'violet', 'esc', 'cable', 'del']);
 
 // One small tile of noise gives every surface its grain, smudges and scuffs. It wraps, so it never shows a seam.

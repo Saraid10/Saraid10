@@ -42,17 +42,14 @@ def cardkholo(f, o):
     o["ck_slip"].rotation_euler.x = math.radians(38) * up
 
 
-def fmt(f, o):
-    end = {1: "failed", 3: "failed", 7: "failed"}
-    del end
-    for i, st in enumerate(["held", "held", "open", "failed", "held", "open", "held", "failed", "open"]):
-        a, back = 6 + i * 1.3, ease(f, 31, 35)
-        if st == "open":
-            k = min(1.15, bounce(f, a)) * (1 - back)
-            o[f"fc_{i}"].rotation_euler = (math.radians(8) * k, math.radians(26) * k, 0)
-        elif st == "failed":
-            k = 1 - ease(f, a, a + 2) * (1 - back)
-            o[f"fc_{i}"].location.z = S_Z[f"fc_{i}"] + .165 * k
+def rooms(f, o):
+    # They ring together, then one is picked up, then the other.
+    ring = (1 - ease(f, 9, 11)) + ease(f, 32, 35)
+    for tag, a, side in (("a", 11, 1), ("b", 17, -1)):
+        up = there_and_back(f, a, a + 5, 25, 30)
+        h = o[f"sr_{tag}"]
+        h.location.z = S_Z[f"sr_{tag}"] + .17 * up + .012 * ring * abs(math.sin(f * 2.2 + side))
+        h.rotation_euler = (0, math.radians(24) * side * up + .10 * ring * math.sin(math.tau * f / 3 + side), 0)
 
 
 def alpha(f, o):
@@ -70,12 +67,18 @@ def llm(f, o):
         o[e].scale.z = 1 - .75 * push
 
 
-def devdex(f, o):
-    t = math.tau * f / TOTAL
-    o["dd_card"].rotation_euler = (math.radians(-13 + 5 * math.cos(t)), 0, math.radians(-12 + 30 * math.sin(t)))
+def lucky(f, o):
+    t = max(0, min(1, (f - 5) / 17))
+    hop = 4 * t * (1 - t)
+    after = max(0, f - 22)
+    d = o["lg_die"]
+    d.location.z = S_Z["lg_die"] + .27 * hop + .05 * abs(math.sin(after * .9)) * math.exp(-after * .45)
+    d.rotation_euler = (-math.tau * t, 0, math.radians(-24))
+    squash = .06 * ease(f, 1, 4) * (1 - ease(f, 4, 6))
+    d.scale = (1 + squash, 1 + squash, 1 - squash)
 
 
-MOVES = dict(trustgate=trustgate, cardkholo=cardkholo, format=fmt, alpha=alpha, llm=llm, devdex=devdex)
+MOVES = dict(trustgate=trustgate, cardkholo=cardkholo, rooms=rooms, alpha=alpha, llm=llm, lucky=lucky)
 S_Z = {}
 
 if __name__ == "__main__":

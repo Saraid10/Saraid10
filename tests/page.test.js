@@ -57,7 +57,7 @@ test('the drawers share a name, so opening one closes the last', () => {
 test('links into the live desk open a panel that exists', () => {
   const known = [...all(/^ {2}(\w+): \{$/gm, source), 'dont'];
   const used = all(/Saraid10\.?\w*\/#(\w+)/gi, readme);
-  assert.equal(used.length, 7 - 1);
+  assert.equal(used.length, 7);
   for (const h of used) assert.ok(known.includes(h), `#${h}`);
   for (const k of all(/data-key="(\w+)"/g, markup)) assert.ok(known.includes(k), k);
 });

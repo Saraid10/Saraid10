@@ -61,6 +61,11 @@ export function chime(good) {
   if (!ready()) return;
   (good ? [660, 990] : [240, 170]).forEach((f, i) => setTimeout(() => ready() && tone('triangle', f, f * .99, .17, .3), i * 95));
 }
+/** Two little bells, like the phones they belong to. */
+export function ring() {
+  if (!ready()) return;
+  for (let i = 0; i < 8; i++) setTimeout(() => ready() && tone('sine', i % 2 ? 1760 : 1480, i % 2 ? 1755 : 1475, .10, .12), i * 95);
+}
 export function rumble(dur) {
   if (!ready()) return;
   const lp = ctx.createBiquadFilter();

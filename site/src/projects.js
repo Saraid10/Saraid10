@@ -58,23 +58,40 @@ export const PROJECTS = {
     },
     leave(desk) { desk.set('flap', 0); },
   },
-  format: {
-    title: 'The Format Contract',
-    enter(desk) { desk.set('pegs', 0); },
+  rooms: {
+    title: 'Separate Rooms',
+    enter(desk) { desk.ring(); },
     build(desk) {
-      const r = result('How many of the nine held up?');
-      const row = el('div', { className: 'play' });
-      for (let i = 1; i <= 9; i++) row.append(btn(String(i), () => {
-        desk.set('pegs', 1);
-        say(r, '4 held, 2 failed, 3 inconclusive', i === 4 ? 'You called it before seeing the data. That’s the entire method.' : `You said ${i}. Guessing first is the point: nobody can quietly change it now.`);
-        chime(i === 4);
-      }));
+      // Two quotes from the game's own demo round.
+      const quotes = [
+        { line: 1, ask: 'She tells you: “Your partner says a taxi.”', lie: false, why: 'Your partner did say a taxi. She hadn’t started lying yet.' },
+        { line: -1, ask: 'Now she tells your partner: “Your partner told me the bar.”', lie: true, why: 'You said the stage. She made it up, and your partner is about to change their story.' },
+      ];
+      let n = 0;
+      const ask = el('p', { textContent: quotes[0].ask }), r = result('Do you believe her?');
+      desk.set('line', quotes[0].line);
+      const guess = (lie) => {
+        const q = quotes[n];
+        say(r, `${lie === q.lie ? 'You read her right' : 'She got you'}. That was ${q.lie ? 'a lie' : 'true'}`, q.why, lie !== q.lie);
+        chime(lie === q.lie);
+        n = (n + 1) % quotes.length;
+        yes.disabled = no.disabled = true;
+        next.hidden = false;
+      };
+      const yes = btn('Believe her', () => guess(false)), no = btn('Call it a lie', () => guess(true));
+      const next = btn('Next call', () => {
+        ask.textContent = quotes[n].ask; r.textContent = 'Do you believe her?';
+        desk.set('line', quotes[n].line); desk.ring();
+        yes.disabled = no.disabled = false; next.hidden = true; yes.focus();
+      });
+      next.hidden = true;
       return [
-        p('Nine predictions about launch videos, committed before the code that could test them existed. The failures are on the page, one of them as the headline.'),
-        row, r, links(['Code and results', gh + 'format-contract']),
+        p('A phone game. Two friends ring the same number and get the same AI detective, at the same time, in separate rooms. She quotes each of you to the other, and some of it she made up.'),
+        ask, el('div', { className: 'play' }, yes, no, next), r,
+        p(el('small', { textContent: 'Built for the Twilio Voice AI Hackathon. The code is private for now.' })),
       ];
     },
-    leave(desk) { desk.set('pegs', 1); },
+    leave(desk) { desk.set('line', 0); },
   },
   alpha: {
     title: 'Adaptive Alpha Lab',
@@ -110,22 +127,24 @@ export const PROJECTS = {
     },
     leave(desk) { desk.set('weight', 0); },
   },
-  devdex: {
-    title: 'DevDex Card Studio',
-    build() {
-      const input = el('input', { id: 'handle', placeholder: 'octocat', autocomplete: 'off', spellcheck: false, maxLength: 39 });
-      const go = () => {
-        const u = input.value.trim().replace(/^@/, '') || 'octocat';
-        if (/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(u)) window.open(`https://devdex-card-studio.onrender.com/?u=${encodeURIComponent(u)}#studio`, '_blank', 'noopener');
-        else input.select();
+  lucky: {
+    title: 'Lucky or Good?',
+    build(desk) {
+      let tries = 0, best = 0;
+      const r = result('Every strategy in here is pure noise. Find a good one anyway.');
+      const roll = (n) => {
+        for (let i = 0; i < n; i++) best = Math.max(best, Math.random());
+        tries += n;
+        const luck = Math.round(100 * (1 - best ** tries)); // the chance that this many no-skill tries does at least this well
+        say(r, `Your best beats ${Math.min(99.9, best * 100).toFixed(1)}% of them`,
+          tries === 1 ? 'One try, one result. Now keep going until it looks brilliant.' : `You tried ${tries}. With that many goes, luck alone does this well ${luck < 1 ? 'less than 1' : luck}% of the time.`);
+        chime(true); desk.act('lucky');
       };
-      input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') go(); };
       return [
-        p('Turns any public GitHub profile into a collectible card, and shows the recipe behind its rarity. Move your mouse to tilt the foil.'),
-        el('label', { htmlFor: 'handle', textContent: 'GitHub username' }), input,
-        el('div', { className: 'play' }, btn('Make their card', go)),
-        p(el('small', { textContent: 'Opens the live studio. It naps when idle, so the first load can take a minute.' })),
-        links(['Code', gh + 'devdex-card-studio']),
+        p('Try enough trading strategies and one will look like genius by accident. This grades a backtest after counting every version you tried.'),
+        el('div', { className: 'play' }, btn('Try a strategy', () => roll(1)), btn('Try 20 more', () => roll(20))), r,
+        p(el('small', { textContent: 'The real grades come from Embargo, the engine I wrote behind it.' })),
+        links(['Play it', 'https://lucky-or-good.pages.dev/play/'], ['Grade your own backtest', 'https://lucky-or-good.pages.dev/check/'], ['How it grades', 'https://lucky-or-good.pages.dev/methods/']),
       ];
     },
   },

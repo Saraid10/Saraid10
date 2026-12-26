@@ -22,7 +22,7 @@ KEY_Z = 0.20          # underside of a resting keycap above the plate
 TRAVEL = 0.15         # how far a pressed key sinks
 COLS = [i - 3 for i in range(7)]
 ROWS = [1, 0, -1]     # y of the project row, SARANSH, BAID
-PROJECTS = ["trustgate", "cardkholo", "format", "alpha", "llm", "devdex"]
+PROJECTS = ["trustgate", "cardkholo", "rooms", "alpha", "llm", "lucky"]
 
 rng = random.Random(7)
 
@@ -104,7 +104,6 @@ def make_materials():
     m["wax"] = material("wax", "#e8b23c", rough=0.3, metal=0.8)
     m["slate"] = material("slate", "#2a3350", rough=0.5, bump=0.3)
     m["screen"] = material("screen", "#8ff0d2", emission="#7ff0cf", strength=2.2)
-    m["foil"] = material("foil", "#a9c7ff", rough=0.16, metal=0.9, coat=1.0)
     m["violet"] = material("violet", "#5a55c9", **pbt)
     m["cable"] = material("cable", "#ff6f61", rough=0.55, bump=0.3, bump_scale=160)
     m["wood"] = material("wood", "#c08a56", rough=.42)
@@ -354,7 +353,7 @@ def build_board(m):
     keycap("cap_hello", m["accent"], w=3, parent=k)
     label("leg_hello", "say hello", .36, m["legend_light"], k, (-.52, .02), w=3, font="Baloo2-SemiBold.ttf")
 
-    builders = [key_trustgate, key_cardkholo, key_format, key_alpha, key_llm, key_devdex]
+    builders = [key_trustgate, key_cardkholo, key_rooms, key_alpha, key_llm, key_lucky]
     for i, (name, fn) in enumerate(zip(PROJECTS, builders)):
         k = key_empty(name, COLS[i + 1], ROWS[0], root)
         fn(m, k)
@@ -439,24 +438,39 @@ def key_cardkholo(m, k):
     obj_from("ck_seal", v, f, m["wax"], hinge)
 
 
-def key_format(m, k):
-    """Nine hypotheses: four held, two failed, three inconclusive."""
-    z = pedestal(m, k, "format", "slate")
-    state = ["held", "held", "open", "failed", "held", "open", "held", "failed", "open"]
-    for i, s in enumerate(state):
-        x, y = ((i % 3) - 1) * .20, (1 - i // 3) * .19 + .03
-        peg = empty(f"fc_{i}", (x, y, z), k)
-        prim("cyl", f"fc_h{i}", m["switch"], k, (x, y, z + .002), (.052, .052, .008), seg=24)
-        if s == "held":
-            mat, tilt, top = m["stem"], (0, 0, 0), .20
-        elif s == "open":
-            mat, tilt, top = m["alpha"], (math.radians(8), math.radians(26), 0), .17
-        else:
-            mat, tilt, top = m["accent"], (0, 0, 0), .035
-        peg.rotation_euler = tilt
-        if top > .1:
-            prim("cyl", f"fc_s{i}", m["steel"], peg, (0, 0, top / 2), (.020, .020, top), seg=20)
-        prim("sphere", f"fc_b{i}", mat, peg, (0, 0, top), (.062, .062, .062 if top > .1 else .04), seg=24)
+def key_rooms(m, k):
+    """Two telephones with a wall between them and one tangled cord."""
+    z = pedestal(m, k, "rooms", "slate")
+    prim("box", "sr_wall", m["cream"], k, (0, .08, z + .17), (.035, .46, .34), bevel=.012)
+    for tag, x, mat, turn in (("a", -.215, "stem", .14), ("b", .215, "shoe", -.14)):
+        ph = empty(f"sr_phone_{tag}", (x, .06, z), k)
+        ph.rotation_euler = (0, 0, turn)
+        loft(f"sr_body_{tag}", [(.145, .150, .045, 0, 0), (.145, .150, .045, .05, 0), (.095, .085, .035, .17, .02),
+                                (.085, .075, .030, .18, .02)], m[mat], ph)
+        dial = empty(f"sr_dial_{tag}", (0, -.121, .104), ph)
+        dial.rotation_euler = (math.radians(62), 0, 0)
+        prim("cyl", f"sr_plate_{tag}", m["switch"], dial, (0, 0, 0), (.066, .066, .016), seg=32, bevel=.004)
+        for i in range(8):
+            t = math.tau * (i + .5) / 10 + .6
+            prim("sphere", f"sr_hole_{tag}{i}", m["cream"], dial, (.045 * math.cos(t), .045 * math.sin(t), .008), (.0095, .0095, .004), seg=10)
+        hand = empty(f"sr_{tag}", (0, .02, .205), ph)
+        tube(f"sr_grip_{tag}", [(-.115 + .23 * i / 12, 0, .035 * math.sin(math.pi * i / 12)) for i in range(13)], .030, m[mat], hand, seg=14)
+        for e in (-.115, .115):
+            prim("cyl", f"sr_cup_{tag}{e}", m[mat], hand, (e, 0, -.012), (.046, .046, .062), bevel=.014, seg=28)
+    # A coiled cord out of one phone, round a loop in front of the wall, into the other.
+    path = []
+    for i in range(241):
+        t = i / 240
+        a = math.tau * max(0, min(1, (t - .30) / .40))
+        path.append(Vector((-.30 + .60 * t - .115 * math.sin(a), -.115 - .135 * math.sin(math.pi * t) ** .6 + .02 * math.sin(a),
+                            z + .034 + .062 * (1 - math.cos(a)))))
+    pts = []
+    for i, p in enumerate(path):
+        t = (path[min(i + 1, 240)] - path[max(i - 1, 0)]).normalized()
+        side = t.cross(Vector((0, 1, .2))).normalized()
+        w = math.tau * 26 * i / 240
+        pts.append(p + (side * math.cos(w) + t.cross(side) * math.sin(w)) * .021)
+    tube("sr_cord", pts, .0085, m["cable"], k, seg=6)
 
 
 def key_alpha(m, k):
@@ -496,24 +510,24 @@ def key_llm(m, k):
                    [math.pi * i / 14 for i in range(15)]], .015, m["slate"], w, seg=10)
 
 
-def key_devdex(m, k):
-    """A foil trading card standing in its slot."""
-    z = pedestal(m, k, "devdex", "base")
-    prim("box", "dd_foot", m["stem"], k, (0, .05, z + .03), (.50, .16, .06), bevel=.02)
-    card = empty("dd_card", (0, .05, z + .04), k)
-    card.rotation_euler = (math.radians(-13), 0, math.radians(-12))
-    loft_card = loft("dd_body", [(.205, .285, .035, -.008, 0), (.205, .285, .035, .008, 0)], m["stem"], card)
-    loft_card.rotation_euler = (math.pi / 2, 0, 0)
-    loft_card.location = (0, 0, .30)
-    prim("box", "dd_foil", m["foil"], card, (0, -.0095, .355), (.34, .003, .25))
-    prim("box", "dd_text", m["cream"], card, (0, -.0095, .125), (.34, .003, .13))
-    pts = []
-    for i in range(10):
-        a, r = math.pi / 2 + math.tau * i / 10, (.095 if i % 2 == 0 else .042)
-        pts.append((r * math.cos(a), -.018, .355 + r * math.sin(a)))
-    v = pts + [(x, -.010, zz) for x, _, zz in pts]
-    f = [tuple(range(10))] + [(i, i + 10, (i + 1) % 10 + 10, (i + 1) % 10) for i in range(10)]
-    obj_from("dd_star", v, f, m["accent"], card, smooth=False)
+def key_lucky(m, k):
+    """A die that only ever lands on six."""
+    z = pedestal(m, k, "lucky", "base")
+    prim("box", "lg_tray", m["brass"], k, (0, .03, z + .012), (.62, .56, .035), bevel=.012)
+    r = .205
+    die = empty("lg_die", (0, .04, z + .03 + r), k)
+    die.rotation_euler = (0, 0, math.radians(-24))
+    prim("box", "lg_cube", m["cream"], die, (0, 0, 0), (2 * r, 2 * r, 2 * r), bevel=.05, bseg=5)
+    q = .100
+    spots = {1: [(0, 0)], 2: [(-q, q), (q, -q)], 3: [(-q, q), (0, 0), (q, -q)],
+             4: [(-q, -q), (-q, q), (q, -q), (q, q)], 5: [(-q, -q), (-q, q), (0, 0), (q, -q), (q, q)],
+             6: [(-q, -q), (0, -q), (q, -q), (-q, q), (0, q), (q, q)]}
+    flat, deep = .036, .007
+    for n, at, size in ((6, lambda u, v: (u, v, r), (flat, flat, deep)), (1, lambda u, v: (u, v, -r), (flat, flat, deep)),
+                        (2, lambda u, v: (u, -r, v), (flat, deep, flat)), (5, lambda u, v: (u, r, v), (flat, deep, flat)),
+                        (3, lambda u, v: (r, u, v), (deep, flat, flat)), (4, lambda u, v: (-r, u, v), (deep, flat, flat))):
+        for i, (u, v) in enumerate(spots[n]):
+            prim("sphere", f"lg_{n}{i}", m["accent" if n == 6 else "legend"], die, at(u, v), size, seg=20)
 
 
 # ---------------------------------------------------------------------- Esc

@@ -13,7 +13,7 @@ const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // The model is in key units: x to the right, z towards you, y up.
 const CAP_TOP = .66, TRAVEL = .15, DESK_Y = -.24, RIM_Y = .285;
 const HOME = new T.Vector3(-3, 0, -1);
-const ORDER = ['trustgate', 'cardkholo', 'format', 'alpha', 'llm', 'devdex'];
+const ORDER = ['trustgate', 'cardkholo', 'rooms', 'alpha', 'llm', 'lucky'];
 
 /** A damped spring; the whole desk moves on these. */
 class Spring {
@@ -103,10 +103,9 @@ function adopt(gltf) {
       o.material = new T.MeshPhysicalMaterial({ name: 'glass', color: '#ffffff', roughness: .03, transparent: true, opacity: .16, envMapIntensity: 2.4, clearcoat: 1 });
       o.castShadow = false;
     }
-    if (m.name === 'foil') Object.assign(m, { iridescence: 1, iridescenceIOR: 1.9, envMapIntensity: 1.6 });
   });
   scene.add(root);
-  weld(root, (n) => /^(key_|fc_\d|esc(_body|_eye_.|_arm_.|_leg_.)?$|del(_jaw|_eye_.)?$|(tg_coin|ck_hinge|ck_slip|al_wire|ll_weight|ll_lid|ll_e1|ll_e2|dd_card|ck_card|cable|board)$)/.test(n) && !/^fc_[hsb]/.test(n));
+  weld(root, (n) => /^(key_|esc(_body|_eye_.|_arm_.|_leg_.)?$|del(_jaw|_eye_.)?$|(tg_coin|ck_hinge|ck_slip|al_wire|ll_weight|ll_lid|ll_e1|ll_e2|sr_a|sr_b|lg_die|ck_card|cable|board)$)/.test(n));
   esc = N.esc; del = N.del; del.visible = false;
   scene.attach(esc); scene.attach(del);
   const add = (name, char, w = 1) => {
@@ -285,29 +284,27 @@ function stepEsc(dt, now) {
 }
 
 // ----------------------------------------------- the six sculptures' moves
-const S = { flap: new Spring(0, 60, 11), slip: new Spring(0, 70, 10), pegs: Array.from({ length: 9 }, () => new Spring(1, 210, 11)), wire: new Spring(1, 110, 8), weight: new Spring(0, 120, 9), spin: new Spring(0, 24, 5), tilt: new Spring(0, 60, 9) };
-const PEG = ['held', 'held', 'open', 'failed', 'held', 'open', 'held', 'failed', 'open'];
+const S = { flap: new Spring(0, 60, 11), slip: new Spring(0, 70, 10), handA: new Spring(0, 90, 9), handB: new Spring(0, 90, 9), wire: new Spring(1, 110, 8), weight: new Spring(0, 120, 9), spin: new Spring(0, 24, 5), roll: new Spring(0, 46, 8.5) };
 export const desk = {
-  act() { S.spin.to += Math.PI * 2; },
+  act(what) { (what === 'lucky' ? S.roll : S.spin).to += Math.PI * 2; },
+  ring() { snd.ring(); for (let i = 0; i < 8; i++) setTimeout(() => { WOBBLE.rooms.s += i % 2 ? 9 : -9; }, i * 95); },
   set(what, v) {
-    if (what === 'pegs') S.pegs.forEach((s, i) => setTimeout(() => { s.to = v; if (PEG[i] !== 'held') snd.thock(1.5, .35); }, i * 90));
-    else S[what].to = v;
+    if (what === 'line') { S.handA.to = v > 0 ? 1 : 0; S.handB.to = v < 0 ? 1 : 0; return; }
+    S[what].to = v;
     if (what === 'flap') setTimeout(() => { S.slip.to = v; }, v ? 420 : 0);
   },
 };
 const WOBBLE = Object.fromEntries(ORDER.map((n) => [n, new Spring(0, 260, 4.2)])); // light things on thin pins ring for a while
-const Q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), Y = new T.Vector3(0, 1, 0), ID = new T.Quaternion();
+const Q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), Y = new T.Vector3(0, 1, 0);
 function stepSculptures(dt, now) {
-  [S.flap, S.slip, S.wire, S.weight, S.spin, S.tilt, ...S.pegs, ...Object.values(WOBBLE), ...Object.values(board)].forEach((s) => s.step(dt));
+  [...Object.values(S), ...Object.values(WOBBLE), ...Object.values(board)].forEach((s) => s.step(dt));
   const wob = (n, a) => clamp(WOBBLE[n].v, -1, 1) * a;
   N.tg_coin.quaternion.copy(base.tg_coin.q).premultiply(Q.setFromAxisAngle(Y, S.spin.v + .22 * Math.sin(now * .8))).premultiply(Q.setFromAxisAngle(Z, wob('trustgate', .5)));
   N.ck_hinge.rotation.x = clamp(S.flap.v, -.02, 1.1) * 2.75;
   N.ck_slip.position.y = base.ck_slip.p.y + .2 * S.slip.v; N.ck_slip.rotation.x = .66 * S.slip.v;
-  PEG.forEach((st, i) => {
-    const n = N['fc_' + i], b = base['fc_' + i], v = S.pegs[i].v;
-    if (st === 'open') n.quaternion.slerpQuaternions(ID, b.q, clamp(v, 0, 1.3));
-    if (st !== 'failed') n.quaternion.copy(st === 'open' ? n.quaternion : ID).premultiply(Q.setFromAxisAngle(i % 2 ? X : Z, wob('format', .22) * (1 + i % 3 * .35)));
-    if (st === 'failed') n.position.y = b.p.y + .165 * (1 - clamp(v, 0, 1));
+  [['sr_a', S.handA.v, 1], ['sr_b', S.handB.v, -1]].forEach(([n, v, side]) => {
+    N[n].position.y = base[n].p.y + .17 * Math.max(0, v) + Math.abs(wob('rooms', .035));
+    N[n].quaternion.copy(base[n].q).premultiply(Q.setFromAxisAngle(Z, -.4 * side * v + wob('rooms', .3) * side));
   });
   const k = .26 + .74 * S.wire.v;
   N.al_wire.rotation.x = wob('alpha', .35); N.al_wire.scale.y = k; N.al_wire.position.y = .422 * (1 - k);
@@ -315,8 +312,9 @@ function stepSculptures(dt, now) {
   N.ll_weight.scale.setScalar(1 + .75 * w); N.ll_weight.rotation.z = wob('llm', .3); N.ll_lid.rotation.z = wob('llm', .07);
   N.ll_lid.scale.y = 1 - .16 * w; N.ll_weight.position.y = base.ll_weight.p.y - .055 * w;
   N.ll_e1.scale.y = N.ll_e2.scale.y = clamp(1 - .8 * w, .15, 1);
-  S.tilt.to = clamp((pointer.x) * .7, -.7, .7);
-  N.dd_card.quaternion.copy(base.dd_card.q).premultiply(Q.setFromAxisAngle(Y, S.tilt.v + wob('devdex', .35))).premultiply(Q.setFromAxisAngle(X, wob('devdex', .16)));
+  // One whole turn per roll, so it can only ever land on six.
+  N.lg_die.position.y = base.lg_die.p.y + .3 * Math.abs(Math.sin(S.roll.v / 2));
+  N.lg_die.quaternion.copy(base.lg_die.q).multiply(Q.setFromAxisAngle(X, -S.roll.v)).premultiply(Q.setFromAxisAngle(Y, wob('lucky', .3)));
   N.ck_card.quaternion.copy(base.ck_card.q).premultiply(Q.setFromAxisAngle(Z, wob('cardkholo', .08)));
   board.cable.to = 0; N.cable.rotation.set(0, board.cable.v * .010, 0); N.cable.position.y = Math.max(0, board.cable.v * .02);
 }
@@ -590,7 +588,7 @@ function frame(t) {
     hint('Something’s in the empty switch. Best not to poke it.');
   }
   // Shadows are half the work, so only redraw them while something that casts one is moving.
-  renderer.shadowMap.needsUpdate = warm-- > 0 || D.on || E.mode !== 'stand' || E.fear > 0 || busy(E.yaw) || busy(E.squash) || busy(E.armR) || keys.some((k) => busy(k.press)) || Object.values(S).flat().some(busy) || Object.values(WOBBLE).some(busy) || busy(board.cable);
+  renderer.shadowMap.needsUpdate = warm-- > 0 || D.on || E.mode !== 'stand' || E.fear > 0 || busy(E.yaw) || busy(E.squash) || busy(E.armR) || keys.some((k) => busy(k.press)) || Object.values(S).some(busy) || Object.values(WOBBLE).some(busy) || busy(board.cable);
   renderer.render(scene, camera);
   // Give weak graphics chips fewer pixels instead of a slideshow. Resizing is itself a hitch, so never mid-fright.
   slow = scaring ? 0 : lerp(slow, real, .05);

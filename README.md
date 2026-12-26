@@ -27,13 +27,13 @@ The agent can ask for something. It never decides the price, who gets paid, or w
 </details>
 
 <details name="desk">
-<summary><b>The nine pins</b>: The Format Contract wrote its predictions down first</summary>
+<summary><b>The two telephones</b>: Separate Rooms puts you and a friend on the phone to one AI detective</summary>
 <br>
-<picture><img src="art/key-format.webp" width="100%" alt="Nine pins stand on a key. Two drop, three lean over, and four stay upright."></picture>
+<picture><img src="art/key-rooms.webp" width="100%" alt="Two tiny rotary telephones ring on either side of a wall, joined by one tangled cord. One handset lifts, then the other."></picture>
 
-Nine guesses about launch videos, committed before the code that could test them existed. Four held, two failed, three were inconclusive. The failures are on the page.
+You both ring the same number and land in separate rooms with the same detective, at the same time. She quotes each of you to the other, and some of it she made up. Then you each press a key in secret: protect your partner, or blame them. Fixed rules decide every fact and every lie, so the game stays fair.
 
-[Code and results](https://github.com/Saraid10/format-contract) or [make your own guess](https://saraid10.github.io/Saraid10/#format)
+Built for the Twilio Voice AI Hackathon. [See if you can catch her lying](https://saraid10.github.io/Saraid10/#rooms)
 </details>
 
 <details name="desk">
@@ -57,13 +57,13 @@ Quantized models, measured on ordinary CPUs and free GPUs instead of data-centre
 </details>
 
 <details name="desk">
-<summary><b>The foil card</b>: DevDex turns a GitHub profile into a collectible</summary>
+<summary><b>The die that only rolls sixes</b>: Lucky or Good? checks whether a backtest is skill or luck</summary>
 <br>
-<picture><img src="art/key-devdex.webp" width="100%" alt="A foil trading card with a star on it turns from side to side in its stand."></picture>
+<picture><img src="art/key-lucky.webp" width="100%" alt="A chunky white die hops off its brass tray, turns over in the air and lands on six, every time."></picture>
 
-Type a username, get a card, and see the recipe behind its rarity.
+Tune a strategy 200 times and the best version will look brilliant, even on pure noise. This raises the bar for every version you tried and seals the last 30% of the data where the tuning can't see it. The grades come from Embargo, the engine I wrote behind it.
 
-[Code](https://github.com/Saraid10/devdex-card-studio) or [make one](https://devdex-card-studio.onrender.com)
+[Play it](https://lucky-or-good.pages.dev), [grade your own backtest](https://lucky-or-good.pages.dev/check/), or [fool yourself with noise](https://saraid10.github.io/Saraid10/#lucky)
 </details>
 
 <details name="desk">
